@@ -1,9 +1,16 @@
-"""Structural diff for two JSON documents."""
+"""Structural diff for two JSON documents.
+
+The module walks both documents and records path based changes so callers
+can print them or forward them as JSON.
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Sequence
 
 
@@ -92,3 +99,48 @@ def diff_documents(
     if left != right:
         return [Difference(path, "changed", left, right)]
     return []
+
+
+def load_document(path: Path) -> Any:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise SystemExit(f"cannot read {path}: {exc.strerror}") from exc
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"invalid JSON in {path}: {exc.msg} (line {exc.lineno})") from exc
+
+
+def parse_ignore_keys(raw: str) -> set[str]:
+    return {part.strip() for part in raw.split(",") if part.strip()}
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="jsondiff", description="Compare two JSON documents.")
+    parser.add_argument("left", type=Path, help="baseline document")
+    parser.add_argument("right", type=Path, help="candidate document")
+    parser.add_argument("--ignore-keys", default="", help="comma separated object keys to skip")
+    parser.add_argument("--json", action="store_true", dest="as_json", help="print changes as JSON")
+    parser.add_argument("--quiet", action="store_true", help="print nothing, only set exit code")
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    left = load_document(args.left)
+    right = load_document(args.right)
+    changes = diff_documents(left, right, parse_ignore_keys(args.ignore_keys))
+    if not args.quiet:
+        if args.as_json:
+            print(json.dumps([item.as_dict() for item in changes], indent=2, ensure_ascii=False))
+        else:
+            for item in changes:
+                print(item.render())
+        if not changes:
+            print("no differences")
+    return 0 if not changes else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
