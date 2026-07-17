@@ -1,0 +1,10 @@
+{
+  "user": {
+    "name": "Grace",
+    "roles": ["admin", "reviewer"]
+  },
+  "meta": {
+    "ts": 1700000900,
+    "count": 1
+  }
+}

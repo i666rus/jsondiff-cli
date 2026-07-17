@@ -1,0 +1,11 @@
+{
+  "user": {
+    "name": "Ada",
+    "handle": "ada",
+    "roles": ["admin"]
+  },
+  "meta": {
+    "ts": 1700000000,
+    "count": 1
+  }
+}
